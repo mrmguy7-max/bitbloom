@@ -286,7 +286,75 @@ function step(){
  window.scrollTo(0,0);main.focus({preventScroll:true})
 }
 
-let installPrompt,offline=portable?'Offline file · ready to read':'Checking offline access…',pending=null;
+let offline=portable?'Offline file · ready to read':'Checking offline access…',pending=null;
+const standaloneMode = matchMedia('(display-mode: standalone)');
+const isStandalone = () => standaloneMode.matches || navigator.standalone === true;
+  // The browser can consume the prompt or signal acceptance before the Android install completes.
+  // Only a standalone launch proves this window is running as the app.
+  const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installInstructions = appleMobile
+    ? 'Open in Safari, tap Share, then Add to Home Screen. If shown, leave Open as Web App enabled.'
+    : 'In Chrome, open ⋮ and choose Install app or Add to Home screen if available. On desktop, also check for an install icon in the address bar.';
+  let installPrompt = null, installMessage = '';
+  let installAttempt = 0;
+  const paintInstall = () => {
+    const button = qs('[data-do=install]', modal), note = qs('#bitbloom-install-note', modal);
+    if (!button || !note) return;
+    const standalone = isStandalone();
+    button.hidden = standalone;
+    button.textContent = installPrompt ? 'Install Bitbloom' : 'How to install';
+    note.textContent = standalone ? 'Running as the Bitbloom app.' : installMessage;
+    note.hidden = !note.textContent;
+  };
+  function installAccepted() {
+    installMessage = 'Install requested. Check for Bitbloom on your home screen or in your apps. If it isn’t there, you can try again. ' + installInstructions;
+    paintInstall();
+  }
+  async function install() {
+    if (isStandalone()) return;
+    const event = installPrompt;
+    if (!event) {
+      installMessage = installInstructions;
+      paintInstall();
+      return;
+    }
+    installPrompt = null;
+    const attempt = ++installAttempt;
+    installMessage = installInstructions;
+    // Keep the help available even if the browser never reports a choice.
+    paintInstall();
+    try {
+      const result = await event.prompt();
+      const choice = result?.outcome ? result : await event.userChoice;
+      if (attempt !== installAttempt) return;
+      if (choice?.outcome === 'accepted') installAccepted();
+      else {
+        installMessage = 'Install not confirmed. ' + installInstructions;
+        paintInstall();
+      }
+    } catch {
+      if (attempt !== installAttempt) return;
+      installMessage = 'Install prompt unavailable. ' + installInstructions;
+      paintInstall();
+    }
+  }
+  if (!portable) {
+    window.addEventListener('beforeinstallprompt', event => {
+    if (isStandalone()) return;
+    event.preventDefault();
+    installPrompt = event;
+    paintInstall();
+  });
+    window.addEventListener('appinstalled', () => {
+    // On Android WebAPK, this can mean the user accepted the dialog, not that the app exists yet.
+    ++installAttempt;
+    installPrompt = null;
+    installAccepted();
+  });
+    standaloneMode.addEventListener?.('change', paintInstall);
+  }
+
 function statusLabels(){document.querySelectorAll('[data-offline]').forEach(el=>el.textContent=offline)}
 function offlineText(t){offline=t;statusLabels()}
 function settings(){
@@ -298,13 +366,15 @@ function settings(){
  <p class="sample">A bit can be a flag across a river.</p>
  <label class="flex">Reduce motion<input type="checkbox" id="motion" ${p.still?'checked':''}></label></section>
  <section class="options"><h3>Study offline</h3><strong data-offline>${offline}</strong>
- ${portable?'<p>This file contains the course. Open it in a browser that allows scripts and storage. Book links and external sources need internet access.</p>':`<p>To keep Bitbloom on your phone, open it in Safari on iPhone or Chrome on Android. Choose Share or the browser menu, then Add to Home Screen or Install app.</p>
+ ${portable?'<p>This file contains the course. Open it in a browser that allows scripts and storage. Book links and external sources need internet access.</p>':`<p>Install Bitbloom to add it to your device. Offline reading in this browser also works without installing.</p>
  <p>Open the installed app once online. Check this panel, then try airplane mode before relying on it. External sources require internet access.</p>
- ${installPrompt?btn('install','Install Bitbloom','primary'):''}
+ ${btn('install','How to install','primary','aria-describedby="bitbloom-install-note"')}
+ <p id="bitbloom-install-note" role="status" hidden></p>
  <div class="buttons"><a class="soft" download="Bitbloom.epub" href="Bitbloom.epub">${icon('download')}Ebook</a><a class="soft" download="Bitbloom.html" href="Bitbloom.html">${icon('download')}Offline HTML</a></div>`}</section>
  <section class="options"><h3>Progress & notes</h3><p>${canSave?'Saved in this browser only. Changing browsers, installing a separate copy or clearing site data can leave your progress behind.':'Storage is unavailable. Make a backup before leaving.'} Keep a backup to move your notes and study record.</p>
  <div class="buttons">${btn('backup','Save backup') }${btn('restore','Restore backup')}</div><input hidden id="file" type="file" accept=".json,application/json"><p id="fileError" role="alert"></p></section>
- <details class="options"><summary>About Bitbloom ${icon('down')}</summary><p>A pocket edition of How AI works, prepared in December 2026. Each lesson includes source links. Experiments use small teaching examples, never measurements of Astra. All study features run on your device.</p><p>Typeset in Fraunces, DM Sans and Lora. Open Font License notices are included with the app.</p></details>`,'settings')
+ <details class="options"><summary>About Bitbloom ${icon('down')}</summary><p>A pocket edition of How AI works, prepared in December 2026. Each lesson includes source links. Experiments use small teaching examples, never measurements of Astra. All study features run on your device.</p><p>Typeset in Fraunces, DM Sans and Lora. Open Font License notices are included with the app.</p></details>`,'settings');
+ paintInstall()
 }
 function backup(){
  let b=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=b;a.download='Bitbloom-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(b),30000)
@@ -369,10 +439,9 @@ document.addEventListener('click',e=>{
  case 'backup':backup();break;
  case 'restore':qs('#file').click();break;
  case 'confirmRestore':if(pending){state=pending;pending=null;save();theme();area='all';modal.close();go('learn');say('Backup restored')}break;
- case 'install':if(installPrompt){installPrompt.prompt();installPrompt=null;el.hidden=true}break;
+ case 'install':install();break;
  }
 });
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(modal.open&&dialogAction==='settings')settings()});
 render();
 async function offlineSetup(){
  if(portable)return;

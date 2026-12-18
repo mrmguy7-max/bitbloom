@@ -1,4 +1,4 @@
-const version='bitbloom-5b9fdc8e4fb5a5',files=["Bitbloom.epub", "Bitbloom.html", "DMSans_400Regular.ttf", "DMSans_700Bold.ttf", "Fraunces_700Bold.ttf", "Lora_400Regular.ttf", "app.js", "app192.png", "app512.png", "apple.png", "course.js", "dm-sans-LICENSE.txt", "fraunces-LICENSE.txt", "index.html", "labs.js", "lora-LICENSE.txt", "manifest.webmanifest", "maskable.png", "robot.svg", "style.css"];
+const version='bitbloom-2026-12-17-install-1',files=["Bitbloom.epub", "Bitbloom.html", "DMSans_400Regular.ttf", "DMSans_700Bold.ttf", "Fraunces_700Bold.ttf", "Lora_400Regular.ttf", "app.js", "app192.png", "app512.png", "apple.png", "course.js", "dm-sans-LICENSE.txt", "fraunces-LICENSE.txt", "index.html", "labs.js", "lora-LICENSE.txt", "manifest.webmanifest", "maskable.png", "robot.svg", "style.css"];
 const local=name=>new URL(name,self.registration.scope).href;
 self.addEventListener('install', event => event.waitUntil((async()=>{
  const c=await caches.open(version);
