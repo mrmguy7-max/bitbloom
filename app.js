@@ -26,14 +26,54 @@ function stamp(n){
  '<path d="M34 16L22 8m18 8L52 7" fill="none"/><path d="M9 21h52q5 0 5 8v25q0 6-6 6H19L7 68l3-15V27q0-6 6-6Z" fill="#fff4d2"/><rect x="17" y="29" width="42" height="23" rx="10" fill="#204b47"/><path stroke="#b6f9bd" d="M29 37v6m18-6v6"/><path fill="#ffbd4c" d="M56 3q2 10 11 11-9 1-11 11-1-10-10-11 9-1 10-11Z"/>',
  '<circle cx="30" cy="40" r="21" fill="#a491e6"/><ellipse cx="30" cy="40" rx="33" ry="9" transform="rotate(-26 30 40)" stroke-width="5" fill="none"/><ellipse cx="30" cy="40" rx="33" ry="9" transform="rotate(-26 30 40)" stroke="#ffd973" stroke-width="2.6" fill="none"/><path stroke="#ddc2fa" d="M14 36q1-7 8-10" fill="none" stroke-width="4"/><path fill="#ffce55" d="M53 4q3 12 14 14-12 2-14 15-2-12-14-15Q50 16 53 4Z"/>'
  ];
- return '<span class="stamp u'+n+'"><svg viewBox="0 0 76 76" width="58" height="58" stroke="#21443e" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+parts[n]+'</svg></span>'
+ parts.splice(1,0,
+  "<rect x=\"6\" y=\"12\" width=\"64\" height=\"50\" rx=\"10\" fill=\"#84c4af\"/><rect x=\"12\" y=\"18\" width=\"52\" height=\"30\" rx=\"5\" fill=\"#163f3d\"/><path d=\"M14 34h10l6-10 9 20 7-10h15\" stroke=\"#beefbb\" fill=\"none\"/><circle cx=\"23\" cy=\"55\" r=\"3\" fill=\"#ffcd6a\"/><path d=\"M44 55h16\"/>",
+  "<path d=\"M25 50v18m25-18v13M17 48h42v8H17Z\" fill=\"#ddad7c\"/><path d=\"M21 47V33a17 17 0 1 1 34 0v14Z\" fill=\"#ff8870\"/><path d=\"M30 32q1-7 6-8M38 3v6M12 14l5 6M65 14l-6 6\" stroke-width=\"4\" fill=\"none\"/><path d=\"M5 36h8m50 0h8\"/>",
+  "<path d=\"M10 41h14l16 24h22M38 8l5 6m13-8v7m13 3-6 5\" fill=\"none\"/><circle cx=\"47\" cy=\"32\" r=\"15\" fill=\"#ffc957\"/><path d=\"M15 57l34-20 8 13-34 20Z\" fill=\"#9a8bd9\"/><path d=\"M45 36l3-6 5 11\" fill=\"none\"/>",
+  "<path d=\"M20 12L64 38 20 64Z\" fill=\"#a48de3\"/><path d=\"M7 25h13M7 50h13m44-12h8M27 27h8m-4-4v8m-4 17h8M7 50v18h61V38\" fill=\"none\"/><rect x=\"27\" y=\"63\" width=\"22\" height=\"10\" rx=\"2\" fill=\"#ffca68\"/>",
+  "<path d=\"M9 22h58M9 37h58M9 52h58M22 9v58M37 9v58M52 9v58\"/><rect x=\"15\" y=\"15\" width=\"45\" height=\"45\" rx=\"9\" fill=\"#51af90\"/><rect x=\"24\" y=\"24\" width=\"27\" height=\"27\" rx=\"5\" fill=\"#254846\"/><path d=\"M30 35v6m14-6v6\" stroke=\"#ffeda8\" stroke-width=\"4\"/>",
+  "<path d=\"M38 41V26Q40 7 65 8Q65 29 38 30Q12 35 10 15Q33 11 38 30Z\" fill=\"#7dc675\"/><path d=\"M13 41h50l-9 27H22Z\" fill=\"#ff9365\"/><rect x=\"8\" y=\"35\" width=\"60\" height=\"12\" rx=\"5\" fill=\"#fdc467\"/><path d=\"M31 54v4m14-4v4\" stroke-width=\"4\"/>"
+ );
+ const tint=[0,2,0,1,1,2,0,1,2,3][n];
+ return '<span class="stamp u'+tint+'"><svg viewBox="0 0 76 76" width="58" height="58" stroke="#21443e" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+parts[n]+'</svg></span>'
 }
 
 const qs=(s,r=document)=>r.querySelector(s), main=qs('#main'), modal=qs('#modal');
-const unit=['From sparks to switches','Teaching a machine','Inside the assistant','Limits & possibilities'], spans=[[1,3],[4,9],[10,14],[15,18]];
-const which=n=>spans.findIndex(([a,b])=>a<=n&&n<=b);
-const nums=(k)=>{let [a,b]=spans[k];return Array.from({length:b-a+1},(_,i)=>a+i)};
-const all=course.map((_,i)=>i+1);
+// These are public lesson IDs (including in #lesson/<id> links), not ranks.
+// IDs 1–18 and term slots 0–109 are from the original edition. Never splice
+// the storage arrays to change reading order. Edit only the outline below.
+const legacyCount=18, legacyTerms=110
+for(const entry of circuitLessons){
+  const {id,demo,title,intro,sections,recap,quiz,refs,related}=entry
+  if(course[id-1]||id<=legacyCount)throw Error('Duplicate lesson '+id)
+  course[id-1]={title,intro,sections,recap,quiz,refs:refs.concat('mims').map(name=>labSources[name]),related,experiment:entry}
+  labs[id]=[1,demo]
+  entry.terms.forEach(([term,definition],slot)=>{
+    terms[legacyTerms+2*(id-legacyCount-1)+slot]=[term,definition,id]
+  })
+}
+const outline=[
+  ['Where a bit begins',[1,19,20,21,48,22]],
+  ['Reading signals',[47,23,24,25,26]],
+  ['Motion and light',[27,28,49,29,30]],
+  ['From light to a logic level',[31,32,52,33,34]],
+  ['Keeping a circuit in control',[35,36,51,37,38]],
+  ['How chips remember',[39,40,2,41,42,3]],
+  ['Building a light recorder',[50,43,44,45,46]],
+  ['Teaching a machine',[4,5,6,7,8,9]],
+  ['Inside the assistant',[10,11,12,13,14]],
+  ['Limits & possibilities',[15,16,17,18]]
+]
+const unit=outline.map(row=>row[0]),nums=k=>outline[k][1]
+const all=outline.flatMap(row=>row[1]),which=n=>outline.findIndex(row=>row[1].includes(n))
+const numberOf=id=>all.indexOf(id)+1
+const nextId=id=>all[numberOf(id)]
+const previousId=id=>all[numberOf(id)-2]
+const revisit={1:34,2:40,3:42,4:46,5:36,6:45,14:45,15:44,16:38}
+function relatedReading(n){
+  const id=course[n-1].related||revisit[n]
+  return id?jump('lesson/'+id,`Lesson ${numberOf(id)} · ${esc(course[id-1].title)}`):''
+}
 const minutes=n=>Math.ceil(course[n-1].sections.flat().join(' ').split(/\s+/).length/165);
 const clip=(n,a,b)=>Math.min(Math.max(a,n),b);
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
@@ -57,15 +97,75 @@ function clean(x){
  for(const id in x.review||{}){
  const m=x.review[id];if(terms[+id] && Number.isInteger(+id) && String(+id)===id && Number.isFinite(m?.due)&&Number.isInteger(m?.level))a.review[id]={due:m.due,level:clip(m.level,0,6)}
  }
- for(const id in x.marks||{})if(/^\d+-[01]$/.test(id)&&[0,1].includes(x.marks[id]))a.marks[id]=x.marks[id];
+ for(const id in x.marks||{})if(/^\d+-[01]$/.test(id)&&all.includes(+id.split('-')[0])&&[0,1].includes(x.marks[id]))a.marks[id]=x.marks[id];
  const s=x.session;
  if(s&&['quiz','deck'].includes(s.type)&&Array.isArray(s.list)&&s.list.length&&s.list.length<=200&&s.list.every(id=>s.type==='deck'?(Number.isInteger(id)&&!!terms[id]):(typeof id==='string'&&/^\d+-[01]$/.test(id)&&all.includes(+id.split('-')[0])))&&Number.isInteger(s.pos)&&s.pos>=0&&s.pos<s.list.length&&Array.isArray(s.answers)&&s.answers.every(v=>Number.isInteger(v)&&v>=0&&v<=2)&&s.answers.length>=s.pos&&s.answers.length<=s.pos+1){
  a.session={type:s.type,pos:s.pos,list:s.list,answers:s.answers,chapter:all.includes(s.chapter)?s.chapter:0,flip:!!s.flip}
  }
  return a
 }
-try{const raw=localStorage.getItem(KEY);if(raw)state=clean(JSON.parse(raw));localStorage.setItem(KEY,JSON.stringify(state))}catch{canSave=false}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));canSave=true}catch{canSave=false;qs('#noSave')?.removeAttribute('hidden')}}
+// Keep one record in the reader and in exported backups. On disk, give the
+// previous release just the IDs it knows, since it rewrites v1 on every open.
+// The extra fields can then survive an offline rollback and a later upgrade.
+const MORE='bitbloom.study.additions.v1'
+let previousLast=0
+function partOf(record,extended,fromCard=false){
+  const cut=fromCard?legacyTerms:legacyCount+1
+  return Object.fromEntries(Object.entries(record).filter(([id])=>(Number(id.split('-')[0])>=cut)===extended))
+}
+function splitStudy(s,extra){
+  const matches=n=>(n>legacyCount)===extra
+  const mixed=s.session&&(s.session.chapter>legacyCount||s.session.list.some(i=>
+    s.session.type==='deck'?i>=legacyTerms:Number(i.split('-')[0])>legacyCount))
+  return {
+    version:1,...(extra?{previousLast}:{prefs:s.prefs}),
+    last:extra?(matches(s.last)?s.last:0):previousLast,
+    read:partOf(s.read,extra),completed:s.completed.filter(matches),pinned:s.pinned.filter(matches),
+    notes:partOf(s.notes,extra),review:partOf(s.review,extra,true),marks:partOf(s.marks,extra),
+    session:s.session&&Boolean(mixed)===extra?s.session:null
+  }
+}
+function loadStudy(){
+  const original=localStorage.getItem(KEY)
+  const s=original?clean(JSON.parse(original)):base()
+  previousLast=s.last<=legacyCount?s.last:0
+  const added=localStorage.getItem(MORE)
+  if(!added)return s
+  // Keep the readable original available for export even if a later write
+  // was damaged. The outer catch disables saves until an explicit restore.
+  state=s
+  const x=JSON.parse(added)
+  const more=clean({...x,prefs:s.prefs})
+  for(const field of ['notes','marks','review','read'])Object.assign(s[field],partOf(more[field],true,field==='review'))
+  for(const field of ['completed','pinned'])s[field]=[...new Set([...s[field],...more[field].filter(n=>n>legacyCount)])]
+  if(more.last>legacyCount&&(!original||x.previousLast===s.last))s.last=more.last
+  if(!s.session)s.session=more.session
+  return s
+}
+let storageReadable=false
+function save(){
+  if(!storageReadable)return
+  if(state.last<=legacyCount)previousLast=state.last
+  try{
+    const before=localStorage.getItem(MORE)
+    const added=JSON.stringify(splitStudy(state,true))
+    const original=JSON.stringify(splitStudy(state,false))
+    if(added!==before)localStorage.setItem(MORE,added)
+    try{
+      localStorage.setItem(KEY,original)
+    }catch(error){
+      // A failed quota check on the second write must leave the previous pair intact.
+      if(added!==before){
+        if(before===null)localStorage.removeItem(MORE)
+        else localStorage.setItem(MORE,before)
+      }
+      throw error
+    }
+    canSave=true
+    qs('#noSave')?.setAttribute('hidden','')
+  }catch{canSave=false;qs('#noSave')?.removeAttribute('hidden')}
+}
+try{state=loadStudy();storageReadable=true;save()}catch{canSave=false}
 function theme(){
  const p=state.prefs,r=document.documentElement;
  r.dataset.theme=p.theme;r.dataset.still=p.still;
@@ -89,14 +189,14 @@ modal.onclick=e=>{if(e.target===modal&&!e.target.closest('.dlgBody')&&(e.clientX
 function done(n){return state.completed.includes(n)}
 function lessonRow(n){
  let t=course[n-1],r=state.read[n]||0;
- return jump('lesson/'+n,`<span class="num ${done(n)?'completed':''}">${done(n)?icon('check'):n}</span><span class="rowTxt"><b>${t.title}</b><small>${done(n)?'Read':r>.02?'Reading · '+Math.round(r*100)+'%':minutes(n)+' min'}${n===9?' · Optional math':''}${labs[n]?' · Try it':''}</small></span>${state.pinned.includes(n)?icon('saved',true):''}`,'lessonRow')
+ return jump('lesson/'+n,`<span class="num ${done(n)?'completed':''}">${done(n)?icon('check'):numberOf(n)}</span><span class="rowTxt"><b>${t.title}</b><small>${done(n)?'Read':r>.02?'Reading · '+Math.round(r*100)+'%':minutes(n)+' min'}${n===9?' · Optional math':''}${labs[n]?' · Try it':''}</small></span>${state.pinned.includes(n)?icon('saved',true):''}`,'lessonRow')
 }
 function unitBox(k){
  let arr=nums(k),count=arr.filter(done).length;return `<details class="unit panel" ${opened===k?'open':''}><summary>${stamp(k)}<span class="rowTxt"><small class="eyebrow">Unit ${k+1} · ${arr.length} lessons</small><b>${unit[k]}</b></span><span class="unitCount">${count}/${arr.length}</span>${icon('down')}</summary><div class="unitBody">${arr.map(lessonRow).join('')}</div></details>`
 }
 function home(){
  let ct=state.completed.length, next=state.last&&!done(state.last)?state.last:all.find(n=>!done(n))||1;
- let fresh=!state.last&&!ct, finished=ct===18;
+ let fresh=!state.last&&!ct, finished=ct===all.length;
  let t=course[next-1], daily=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000)%terms.length;
  const reviewCount=Object.values(state.review).filter(x=>x.due<=Date.now()).length;
  return `<section class="hero">
@@ -151,14 +251,14 @@ function home(){
 <g class="bee" stroke="#2e4942" stroke-width="3.4" transform="translate(177 190) rotate(-21)"><g fill="#fffdf2"><ellipse rx="8" ry="13" cx="-10" cy="-16" transform="rotate(-21 -10 -16)"/><ellipse rx="7" ry="12" cx="1" cy="-15"/></g><rect x="-20" y="-11" width="40" height="24" rx="12" fill="#ffc759"/><path d="M-7-9Q-12 1-7 12" stroke-width="7" fill="none"/><circle cx="10" cy="0" r="1" fill="#2e4942"/></g><path d="M62 215Q100 236 105 205T86 192Q73 217 146 203" fill="none" stroke="#497f66" stroke-dasharray="4 8" stroke-linecap="round" stroke-width="2"/></g></svg></div>
  <div class="heroCopy"><div class="eyebrow">${icon('branch')}${finished?'Course complete':fresh?'Pocket course':'Pick up where you left off'}</div>
  <h1>${fresh||finished?'How AI works':t.title}</h1>
- <p>${finished?'All 18 lessons read. Keep growing with a quick review.':fresh?'From a single bit to a language model.':'Lesson '+next+' · '+minutes(next)+' min read'}</p>
- <div class="progress"><div class="track"><i style="width:${ct/18*100}%"></i></div><strong>${ct} / 18</strong></div>
+ <p>${finished?'All '+all.length+' lessons read. Keep growing with a quick review.':fresh?'From electricity and circuits to a language model.':'Lesson '+numberOf(next)+' · '+minutes(next)+' min read'}</p>
+ <div class="progress"><div class="track"><i style="width:${ct/all.length*100}%"></i></div><strong>${ct} / ${all.length}</strong></div>
  ${jump(finished?'cards':'lesson/'+next,icon(finished?'cards':'learn')+(finished?'Start a review':fresh?'Start learning':state.last===next?'Continue reading':'Start next lesson'),'primary')}</div></section>
  <div class="layout"><section><div class="sectionHead"><h2>Course map</h2>${btn('expand','Expand all','link')}</div>
  <div class="stack">${unit.map((_,k)=>unitBox(k)).join('')}</div></section>
  <aside><div class="sectionHead"><h2>Study break</h2></div>
  <div class="stack">
- <section class="panel word"><div class="eyebrow">${icon('star',true)} Term of the day</div><h3>${terms[daily][0]}</h3><p>${terms[daily][1]}</p>${jump('lesson/'+terms[daily][2],'Read lesson '+terms[daily][2],'link')}</section>
+ <section class="panel word"><div class="eyebrow">${icon('star',true)} Term of the day</div><h3>${terms[daily][0]}</h3><p>${terms[daily][1]}</p>${jump('lesson/'+terms[daily][2],'Read lesson '+numberOf(terms[daily][2]),'link')}</section>
  ${jump('cards',`<span class="bubble">${icon('cards')}</span><span><b>${state.session?'Continue practice':reviewCount?reviewCount+' cards due':'Quick practice'}</b><small>${state.session?'Resume your saved round':'Flashcards & quizzes'}</small></span>`,'panel mini')}
  ${btn('settings',`<span class="bubble">${icon('download')}</span><span><b>Study offline</b><small data-offline>Offline options & backups</small></span>`,'panel mini')}</div></aside></div>`
 }
@@ -167,14 +267,14 @@ function learn(n){
  state.last=n;opened=k;save();
  return `<article class="reader"><div class="readTop">${jump('learn',icon('learn')+' Course map','link')}<div class="tools">${tool('note','edit','Lesson notes',false)}${tool('pin','saved',state.pinned.includes(n)?'Remove bookmark':'Bookmark lesson',state.pinned.includes(n))}${btn('settings','Aa','ico','aria-label="Reading settings"')}</div></div>
  <div class="readBar" aria-hidden="true"><i id="readmeter"></i></div>
- <div class="reading"><div class="lessonBadge">${stamp(k)}<div><span class="eyebrow">Lesson ${n} of 18</span><small>${unit[k]} · ${minutes(n)} min${n===9?' · Optional':''}</small></div></div>
+ <div class="reading"><div class="lessonBadge">${stamp(k)}<div><span class="eyebrow">Lesson ${numberOf(n)} of ${all.length}</span><small>${unit[k]} · ${minutes(n)} min${n===9?' · Optional':''}</small></div></div>
  <h1>${t.title}</h1><p class="intro">${t.intro}</p>
  ${t.sections.map(([header,...paras],i)=>`<section><h2>${header}</h2>${paras.map((p,j)=>`<p class="${(n===6||n===7)&&!i&&!j?'quote':''}">${esc(p)}</p>`).join('')}</section>${labs[n]?.[0]===i?'<div id="lab" class="lab panel"></div>':''}`).join('')}
  <section class="recap"><div class="eyebrow">${icon('branch')} Keep this idea</div><p>${esc(t.recap)}</p></section>
- <details class="sources panel"><summary>Sources & further reading ${icon('down')}</summary>${t.refs.map(([title,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`).join('')}</details>
+ <details class="sources panel"><summary>Sources & further reading ${icon('down')}</summary>${relatedReading(n)}${t.refs.map(([title,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`).join('')}</details>
  <div class="end"><h2>Ready to check yourself?</h2><p>Two questions with explanations. You can come back anytime.</p>
- <div class="buttons">${btn('check',icon('flash')+'Quick quiz','soft')}${btn('complete',icon('check')+(n===18?'Finish lesson':'Finish & continue'),'primary')}</div></div>
- <div class="flex">${n>1?jump('lesson/'+(n-1),'Previous lesson','link'):'<span></span>'}${btn('toggleDone',done(n)?'Mark unread':'Mark as read','link')}</div></div></article>`
+ <div class="buttons">${btn('check',icon('flash')+'Quick quiz','soft')}${btn('complete',icon('check')+(!nextId(n)?'Finish lesson':'Finish & continue'),'primary')}</div></div>
+ <div class="flex">${previousId(n)?jump('lesson/'+previousId(n),'Previous lesson','link'):'<span></span>'}${btn('toggleDone',done(n)?'Mark unread':'Mark as read','link')}</div></div></article>`
 }
 let timer;
 function meter(remember=true){
@@ -194,8 +294,8 @@ function render(keep=false){
  let p=state.read[current]||0;head();
  const f={learn:home,lesson:()=>learn(current),dict:dictionary,saved:savedPage,cards:practice,session:sessionPage};
  document.title=(current?course[current-1].title:'How AI works')+' · Bitbloom';
- main.innerHTML='<p class="alert" id="noSave" '+(canSave?'hidden':'')+'>Local storage is unavailable. Back up progress in Settings before leaving.</p>'+f[route]();
- if(qs('#lab'))startLab(current);
+ main.innerHTML='<p class="alert" id="noSave" '+(canSave?'hidden':'')+'>Bitbloom couldn’t save locally. Back up progress in Settings before leaving.</p>'+f[route]();
+ if(qs('#lab')){const demo=course[current-1].experiment;if(demo)startCircuit(qs('#lab'),demo);else startLab(current)}
  if(route==='dict')buildTerms('');
  if(route==='learn')statusLabels();
  if(!keep)main.focus({preventScroll:true});
@@ -210,7 +310,7 @@ function titlePage(h,s){return `<div class="pageTitle"><h1>${h}</h1><p>${s}</p><
 function dictionary(){return `<div class="narrow">${titlePage('Glossary',terms.length+' terms, each paired with its lesson.')}<label class="searchBox">${icon('search')}<input type="search" id="lookup" placeholder="Find a term or meaning" aria-label="Search glossary"></label><div id="defs"></div></div>`}
 const fold=x=>String(x).toLowerCase().replace(/[‑–—]/g,'-').trim();
 function termRows(q,limit=200){
- return terms.map(([key,text,n],i)=>({key,text,n,i,score:fold(key).startsWith(q)?0:fold(key).includes(q)?1:fold(text).includes(q)?2:3})).filter(t=>t.score<3).sort((a,b)=>a.score-b.score).slice(0,limit).map(({key,text,n,i})=>`<details class="panel definition"><summary>${key}${icon('down')}</summary><p>${text}</p><div class="flex">${jump('lesson/'+n,'Lesson '+n,'link')}${btn('reviewTerm:'+i,'Study this card','link')}</div></details>`).join('')
+ return terms.map(([key,text,n],i)=>({key,text,n,i,score:fold(key).startsWith(q)?0:fold(key).includes(q)?1:fold(text).includes(q)?2:3})).filter(t=>t.score<3).sort((a,b)=>a.score-b.score||a.key.localeCompare(b.key,'en')).slice(0,limit).map(({key,text,n,i})=>`<details class="panel definition"><summary>${key}${icon('down')}</summary><p>${text}</p><div class="flex">${jump('lesson/'+n,'Lesson '+numberOf(n),'link')}${btn('reviewTerm:'+i,'Study this card','link')}</div></details>`).join('')
 }
 function buildTerms(q){qs('#defs').innerHTML=termRows(fold(q))||'<p>No matches. Try a shorter word.</p>'}
 function search(){
@@ -218,7 +318,7 @@ function search(){
  results('');qs('#query').focus()
 }
 function results(str){
- let q=fold(str);let matches=all.filter(n=>fold(course[n-1].title).includes(q)||fold(course[n-1].sections.flat().join(' ')).includes(q)||fold(state.notes[n]||'').includes(q));
+ let q=fold(str);let matches=all.filter(n=>fold(course[n-1].title).includes(q)||fold([course[n-1].intro,...course[n-1].sections.flat(),course[n-1].experiment?.goal||''].join(' ')).includes(q)||fold(state.notes[n]||'').includes(q));
  let defs=q?termRows(q,15):'';
  qs('#results').innerHTML=(matches.length?'<h3>Lessons</h3>'+matches.map(lessonRow).join(''):'')+(defs?'<h3>Terms</h3>'+defs:'')||'<p>No lessons or terms found.</p>'
 }
@@ -226,7 +326,7 @@ function savedPage(){
  let saved=all.filter(n=>state.pinned.includes(n)||state.notes[n]?.trim());
  return `<div class="narrow">${titlePage('Saved','Your bookmarked lessons and private notes.')}${saved.length?saved.map(n=>`<section class="panel savedItem">${lessonRow(n)}${state.notes[n]?.trim()?'<p class="note">'+esc(state.notes[n])+'</p>':''}${btn('note:'+n,state.notes[n]?'Edit note':'Add note','link')}</section>`).join(''):`<div class="panel empty"><img src="robot.svg" alt="" width="136"><h2>Keep a good idea</h2><p>Use the bookmark or pencil at the top of any lesson to save it here.</p>${jump('lesson/'+(state.last||1),'Open a lesson','primary')}</div>`}</div>`
 }
-function note(n){pop('Lesson '+n+' notes',`<p>${course[n-1].title}</p><textarea id="noteText" maxlength="5000" placeholder="What would you like to remember?" aria-label="Your note">${esc(state.notes[n]||'')}</textarea><small>Clear the text and save to remove a note.</small><div class="buttons">${btn('saveNote:'+n,'Save note','primary')}</div>`);qs('#noteText').focus()}
+function note(n){pop('Lesson '+numberOf(n)+' notes',`<p>${course[n-1].title}</p><textarea id="noteText" maxlength="5000" placeholder="What would you like to remember?" aria-label="Your note">${esc(state.notes[n]||'')}</textarea><small>Clear the text and save to remove a note.</small><div class="buttons">${btn('saveNote:'+n,'Save note','primary')}</div>`);qs('#noteText').focus()}
 function shuffle(arr){let a=arr.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const quizOf=id=>{let [n,k]=id.split('-');return course[n-1].quiz[k]};
 function pool(whichType){
@@ -261,11 +361,11 @@ function sessionPage(){
  let body='';
  if(s.type==='quiz'){
  let [q,opts,correct,why]=quizOf(id),chosen=s.answers[s.pos];
- body=`<div class="panel exercise"><div class="eyebrow">Lesson ${n}</div><h2>${esc(q)}</h2><div class="answers">${opts.map((opt,i)=>btn('answer:'+i,`<span>${String.fromCharCode(65+i)}</span>${esc(opt)}`,'choice '+(chosen===undefined?'':i===correct?'good':i===chosen?'bad':''),chosen===undefined?'':'disabled')).join('')}</div>
+ body=`<div class="panel exercise"><div class="eyebrow">Lesson ${numberOf(n)}</div><h2>${esc(q)}</h2><div class="answers">${opts.map((opt,i)=>btn('answer:'+i,`<span>${String.fromCharCode(65+i)}</span>${esc(opt)}`,'choice '+(chosen===undefined?'':i===correct?'good':i===chosen?'bad':''),chosen===undefined?'':'disabled')).join('')}</div>
  ${chosen===undefined?'':`<div class="feedback ${chosen===correct?'right':''}" role="status"><b>${chosen===correct?'That’s right!':'Answer '+String.fromCharCode(65+correct)+' · '+esc(opts[correct])}</b><p>${esc(why)}</p></div>${btn('advance',s.pos===s.list.length-1?'See results':'Next question','primary wide')}`}</div>`
  }else{
  let [term,def]=terms[id];
- body=`${btn('flip',`<span class="eyebrow">${icon('branch')} Lesson ${n}</span><strong>${esc(term)}</strong>${s.flip?'<span class="definitionText">'+esc(def)+'</span>':''}<span class="tap">${icon('refresh')}${s.flip?'Show term only':'Tap to reveal'}</span>`,'panel flip '+(s.flip?'revealed':''))}
+ body=`${btn('flip',`<span class="eyebrow">${icon('branch')} Lesson ${numberOf(n)}</span><strong>${esc(term)}</strong>${s.flip?'<span class="definitionText">'+esc(def)+'</span>':''}<span class="tap">${icon('refresh')}${s.flip?'Show term only':'Tap to reveal'}</span>`,'panel flip '+(s.flip?'revealed':''))}
  ${s.flip?'<div class="buttons ratings">'+btn('rate:0','Again')+btn('rate:1','Got it','primary')+'</div>':'<p class="muted center">Try explaining the term in your own words.</p>'}`
  }
  return `<div class="round narrow"><div class="flex"><h2>${title}</h2>${jump('cards','Save & exit','link')}</div><div class="progress"><div class="track"><i style="width:${100*(s.pos+1)/s.list.length}%"></i></div><strong>${s.pos+1} / ${s.list.length}</strong></div>${body}</div>`
@@ -280,7 +380,7 @@ function step(){
  state.session=null;save();
  main.innerHTML=`<div class="narrow round"><div class="panel empty"><img src="robot.svg" alt="" width="159"><h1>Round complete!</h1><p>${s.list.length-misses.length} of ${s.list.length} ${isQ?'correct':'recalled'}${misses.length?' · '+misses.length+' to revisit':''}</p>
  <div class="buttons">${misses.length?btn('retry','Try these again','primary'):''}
- ${s.chapter?btn('complete:'+s.chapter,s.chapter===18?'Finish lesson':'Finish & continue','primary'):jump('cards','More practice','soft')}
+ ${s.chapter?btn('complete:'+s.chapter,!nextId(s.chapter)?'Finish lesson':'Finish & continue','primary'):jump('cards','More practice','soft')}
  ${jump(s.chapter?'lesson/'+s.chapter:'learn',s.chapter?'Return to lesson':'Course map','link')}</div></div>
  ${misses.map(id=>`<div class="panel explain"><h3>${esc(isQ?quizOf(id)[0]:terms[id][0])}</h3><p>${esc(isQ?quizOf(id)[3]:terms[id][1])}</p>${jump('lesson/'+(isQ?id.split('-')[0]:terms[id][2]),'Read lesson','link')}</div>`).join('')}</div>`;
  window.scrollTo(0,0);main.focus({preventScroll:true})
@@ -366,25 +466,27 @@ function settings(){
  <p class="sample">A bit can be a flag across a river.</p>
  <label class="flex">Reduce motion<input type="checkbox" id="motion" ${p.still?'checked':''}></label></section>
  <section class="options"><h3>Study offline</h3><strong data-offline>${offline}</strong>
- ${portable?'<p>This file contains the course. Open it in a browser that allows scripts and storage. Book links and external sources need internet access.</p>':`<p>Install Bitbloom to add it to your device. Offline reading in this browser also works without installing.</p>
+ ${portable?'<p>This file contains the course. Open it in a browser that allows scripts and storage. Book links and external sources need internet access.</p>':`<p>Install Bitbloom to add it to your device. The full course works offline in this browser after the first download, even without installing.</p>
  <p>Open the installed app once online. Check this panel, then try airplane mode before relying on it. External sources require internet access.</p>
  ${btn('install','How to install','primary','aria-describedby="bitbloom-install-note"')}
  <p id="bitbloom-install-note" role="status" hidden></p>
- <div class="buttons"><a class="soft" download="Bitbloom.epub" href="Bitbloom.epub">${icon('download')}Ebook</a><a class="soft" download="Bitbloom.html" href="Bitbloom.html">${icon('download')}Offline HTML</a></div>`}</section>
- <section class="options"><h3>Progress & notes</h3><p>${canSave?'Saved in this browser only. Changing browsers, installing a separate copy or clearing site data can leave your progress behind.':'Storage is unavailable. Make a backup before leaving.'} Keep a backup to move your notes and study record.</p>
+ <p>The downloads below are the original 18-lesson edition. Use this installed site for all ${all.length} lessons and the new interactive circuits.</p><div class="buttons"><a class="soft" download="Bitbloom.epub" href="Bitbloom.epub">${icon('download')}Ebook</a><a class="soft" download="Bitbloom.html" href="Bitbloom.html">${icon('download')}Offline HTML</a></div>`}</section>
+ <section class="options"><h3>Progress & notes</h3><p>${canSave?'Saved in this browser only. Changing browsers, installing a separate copy or clearing site data can leave your progress behind.':'Storage is unavailable. Make a backup before leaving.'} A backup carries your notes and study records. Restore it in this web edition to keep all ${all.length} lessons.</p>
  <div class="buttons">${btn('backup','Save backup') }${btn('restore','Restore backup')}</div><input hidden id="file" type="file" accept=".json,application/json"><p id="fileError" role="alert"></p></section>
- <details class="options"><summary>About Bitbloom ${icon('down')}</summary><p>A pocket edition of How AI works, prepared in December 2026. Each lesson includes source links. Experiments use small teaching examples, never measurements of Astra. All study features run on your device.</p><p>Typeset in Fraunces, DM Sans and Lora. Open Font License notices are included with the app.</p></details>`,'settings');
+ <details class="options"><summary>About Bitbloom ${icon('down')}</summary><p>A pocket edition of How AI works, prepared in December 2026. Each lesson includes source links. The electronics topics draw on Forrest M. Mims III’s <cite>Getting Started in Electronics</cite>. All explanations, activities and diagrams here are original. Experiments use small teaching examples, never measurements of Astra. All study features run on your device.</p><p>Typeset in Fraunces, DM Sans and Lora. Open Font License notices are included with the app.</p></details>`,'settings');
  paintInstall()
 }
 function backup(){
- let b=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=b;a.download='Bitbloom-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(b),30000)
+ let b=URL.createObjectURL(new Blob([JSON.stringify({...state,previousLast},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=b;a.download='Bitbloom-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(b),30000)
 }
 document.addEventListener('input',e=>{let t=e.target;if(t.id==='lookup')buildTerms(t.value);if(t.id==='query')results(t.value)});
 document.addEventListener('change',async e=>{
  let t=e.target;if(t.id==='scope'){area=t.value;render(true);qs('#scope').focus({preventScroll:true})}
  if(t.id==='motion'){state.prefs.still=t.checked;save();theme()}
  if(t.id==='file'&&t.files[0]){
- try{if(t.files[0].size>2000000)throw Error();pending=clean(JSON.parse(await t.files[0].text()));
+ try{if(t.files[0].size>2000000)throw Error();
+ const backupData=JSON.parse(await t.files[0].text());pending=clean(backupData);
+ pending.previousLast=Number.isInteger(backupData.previousLast)&&backupData.previousLast>0&&backupData.previousLast<=legacyCount?backupData.previousLast:0;
  pop('Replace progress?',`<p>This backup contains <b>${pending.completed.length} completed lessons</b>, ${Object.values(pending.notes).filter(Boolean).length} notes and ${Object.keys(pending.review).length} rated cards.</p><p>Restoring replaces your current progress, round, notes, bookmarks and settings on this device.</p><div class="buttons">${btn('confirmRestore','Restore this backup','primary')}${btn('close','Cancel')}</div>`)
  }catch{pending=null;qs('#fileError').textContent='Please choose a valid Bitbloom JSON backup.';t.value=''}
  }
@@ -410,7 +512,7 @@ document.addEventListener('click',e=>{
  let v=qs('#noteText').value.trim();if(v)state.notes[i]=v;else delete state.notes[i];save();modal.close();if(route==='saved')render(true);say(v?'Note saved':'Note cleared');break}
  case 'complete':{
  let n=i||current;if(!done(n))state.completed.push(n);state.read[n]=0;state.last=n;save();
- let finish=state.completed.length===18;go(finish||n===18?'learn':'lesson/'+(n+1));say(finish?'All 18 lessons complete!':'Lesson '+n+' complete');break}
+ let finish=state.completed.length===all.length;go(finish||!nextId(n)?'learn':'lesson/'+nextId(n));say(finish?'All '+all.length+' lessons complete!':'Lesson '+numberOf(n)+' complete');break}
  case 'toggleDone':{
  if(done(current))state.completed=state.completed.filter(v=>current!==v);else state.completed.push(current);
  el.textContent=done(current)?'Mark unread':'Mark as read';save();say(done(current)?'Lesson complete':'Marked unread');break}
@@ -438,7 +540,7 @@ document.addEventListener('click',e=>{
  theme();save();settings();modal.scrollTop=y;qs('[data-do="'+el.dataset.do+'"]',modal)?.focus({preventScroll:true});break}
  case 'backup':backup();break;
  case 'restore':qs('#file').click();break;
- case 'confirmRestore':if(pending){state=pending;pending=null;save();theme();area='all';modal.close();go('learn');say('Backup restored')}break;
+ case 'confirmRestore':if(pending){previousLast=pending.previousLast;delete pending.previousLast;storageReadable=true;state=pending;pending=null;save();theme();area='all';modal.close();go('learn');say('Backup restored')}break;
  case 'install':install();break;
  }
 });
@@ -455,4 +557,3 @@ async function offlineSetup(){
  }catch{offlineText('Use the ebook or offline HTML')}
 }
 offlineSetup();
-
