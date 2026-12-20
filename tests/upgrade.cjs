@@ -165,6 +165,20 @@ async function restore(p,buffer){
   await p.locator('#modal').waitFor({state:'hidden'})
   await frame(p)
 }
+async function rejectMalformedBackups(p,validBytes){
+  const valid=JSON.parse(validBytes);
+  const items=[{...valid,notes:['Not a lesson notes object']},{...valid,prefs:'night'}];
+  for(const candidate of items){
+    await p.locator('#bar [data-do=settings]').click();
+    const before=await p.evaluate(()=>[localStorage.getItem(KEY),localStorage.getItem(MORE)]);
+    const [file]=await Promise.all([p.waitForEvent('filechooser'),act(p,'restore').click()]);
+    await file.setFiles({name:'invalid-bitbloom.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(candidate))});
+    await p.getByText('Please choose a valid Bitbloom JSON backup.',{exact:true}).waitFor();
+    assert.equal(await act(p,'confirmRestore').count(),0);
+    assert.deepEqual(await p.evaluate(()=>[localStorage.getItem(KEY),localStorage.getItem(MORE)]),before);
+    await act(p,'close').click();
+  }
+}
 async function newerRoundTrip(p,host){
   // Seed a live new round and a new rating through real controls. The older
   // release cannot interpret their IDs, even after restoring a new backup.
@@ -226,6 +240,7 @@ async function run(browser,engine,kind,profile){
       await gotoTab(p,'learn')
       await verify(p,saved,kind,34,true)
       const newBackup=await backup(p)
+      await rejectMalformedBackups(p,newBackup)
       await upgrade(p,host,true)
       await verify(p,saved,kind)
       await upgrade(p,host,false)

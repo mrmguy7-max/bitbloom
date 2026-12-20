@@ -485,7 +485,10 @@ document.addEventListener('change',async e=>{
  if(t.id==='motion'){state.prefs.still=t.checked;save();theme()}
  if(t.id==='file'&&t.files[0]){
  try{if(t.files[0].size>2000000)throw Error();
- const backupData=JSON.parse(await t.files[0].text());pending=clean(backupData);
+ const backupData=JSON.parse(await t.files[0].text());
+ const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+ if(!isRecord(backupData)||!isRecord(backupData.notes)||!isRecord(backupData.prefs))throw Error('Invalid backup fields');
+ pending=clean(backupData);
  pending.previousLast=Number.isInteger(backupData.previousLast)&&backupData.previousLast>0&&backupData.previousLast<=legacyCount?backupData.previousLast:0;
  pop('Replace progress?',`<p>This backup contains <b>${pending.completed.length} completed lessons</b>, ${Object.values(pending.notes).filter(Boolean).length} notes and ${Object.keys(pending.review).length} rated cards.</p><p>Restoring replaces your current progress, round, notes, bookmarks and settings on this device.</p><div class="buttons">${btn('confirmRestore','Restore this backup','primary')}${btn('close','Cancel')}</div>`)
  }catch{pending=null;qs('#fileError').textContent='Please choose a valid Bitbloom JSON backup.';t.value=''}
