@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   study:
+    needs: release-hygiene
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -16,11 +17,11 @@ jobs:
       matrix:
         group: [android, desktop, tablet, webkit]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - name: Prepare browser
@@ -29,3 +30,19 @@ jobs:
           npx playwright install --with-deps ${{ matrix.group == 'webkit' && 'webkit' || 'chromium' }}
       - name: Run course and browser checks
         run: node tests/ci.cjs ${{ matrix.group }}
+  release-hygiene:
+    name: Release hygiene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Check tracked files and record change attribution
+        env:
+          RELEASE_PR_OPENER: ${{ github.event.pull_request.user.login }}
+          RELEASE_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node tools/release-guard.cjs
