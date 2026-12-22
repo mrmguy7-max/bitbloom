@@ -41,8 +41,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - name: Check tracked files and record change attribution
+      - name: Exercise release checks with synthetic fixtures
+        run: node tools/release-guard.cjs --self-test
+      - name: Check tracked files and publication tree and record attribution
         env:
           RELEASE_PR_OPENER: ${{ github.event.pull_request.user.login }}
           RELEASE_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: node tools/release-guard.cjs
+      - name: Inspect the complete static release candidate
+        run: |
+          git archive --format=tar --output="$RUNNER_TEMP/release.tar" HEAD
+          node tools/release-guard.cjs --artifact "$RUNNER_TEMP/release.tar"
